@@ -66,10 +66,8 @@ async function carregar(turmas) {
   }
 
   const participantes = linhas[0]?.participantes ?? 0;
-  const matriculados = Number(turma.alunos ?? 0);
-  const semPontos = Math.max(0, matriculados - participantes);
   document.querySelector('[data-ranking-info]').textContent = participantes
-    ? `${participantes} ${participantes === 1 ? 'aluno pontuou' : 'alunos pontuaram'} nesta turma${semPontos ? ` · ${semPontos} sem treinos concluídos` : ''}.`
+    ? `${participantes} ${participantes === 1 ? 'aluno pontuou' : 'alunos pontuaram'} nesta turma.`
     : 'Ninguém pontuou ainda nesta turma.';
 
   area.innerHTML = linhas.length
