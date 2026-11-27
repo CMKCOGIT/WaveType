@@ -83,6 +83,21 @@ export async function rankingDaTurma(turmaId) {
   return data ?? [];
 }
 
+/**
+ * Professor da turma: ranking com nomes, todos os alunos que pontuaram
+ * (migração 22). Mesma pontuação e mesmas posições do ranking dos alunos.
+ */
+export async function rankingDaTurmaProfessor(turmaId) {
+  const { data, error } = await supabase.rpc('ranking_turma_professor', { p_turma_id: turmaId });
+  if (error) {
+    if (/ranking_turma_professor|PGRST202/.test(`${error.code} ${error.message}`)) {
+      throw new Error('O ranking do professor ainda não está disponível (migração 22 não aplicada).');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
 /** Professor: alunos ativos de uma turma, com estatísticas. */
 export async function listarAlunosDaTurma(turmaId) {
   const { data, error } = await supabase.rpc('alunos_da_turma', { p_turma_id: turmaId });

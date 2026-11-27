@@ -21,6 +21,30 @@ export function organizarRanking(linhas = []) {
   return { top, eu, participantes };
 }
 
+/** Iniciais do nome (duas letras), para o lugar do animal na versão do professor. */
+export function iniciais(nome) {
+  const partes = String(nome ?? '').trim().split(/\s+/).filter(Boolean);
+  const letras = partes.length > 1 ? partes[0][0] + partes[partes.length - 1][0] : (partes[0] ?? '?').slice(0, 2);
+  return letras.toUpperCase();
+}
+
+/**
+ * Professor (RPC ranking_turma_professor): o mesmo pódio do top 5, com o
+ * nome do aluno e as iniciais no lugar do animal.
+ */
+export function htmlDoRankingComNomes(linhas, escapar) {
+  const top = linhas.filter((l) => l.posicao <= 5).sort((a, b) => a.posicao - b.posicao);
+  if (!top.length) return '';
+  const itens = top.map((l) => `<li class="ranking-animal posicao-${l.posicao}">
+        <span class="ranking-animal-emoji ranking-iniciais" aria-hidden="true">${escapar(iniciais(l.nome))}</span>
+        <span class="ranking-animal-pos">${l.posicao}º</span>
+        <span class="ranking-animal-nome"><strong>${escapar(l.nome)}</strong><small>${l.treinos} ${l.treinos === 1 ? 'treino contado' : 'treinos contados'}</small></span>
+        <span class="ranking-animal-pontos"><strong>${numero(l.pontuacao)}</strong><small>pontos</small></span>
+        <span class="ranking-animal-detalhe">${numero(l.ppm)} WPM · ${numero(l.precisao)}% de precisão</span>
+      </li>`);
+  return `<ol class="ranking-animais" aria-label="Top 5 da turma">${itens.join('')}</ol>`;
+}
+
 /** HTML do pódio (top 5). `compacto` é a versão do painel inicial. */
 export function htmlDoRanking(linhas, { compacto = false } = {}) {
   const { top } = organizarRanking(linhas);

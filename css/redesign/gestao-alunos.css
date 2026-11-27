@@ -827,6 +827,63 @@
   font-size: 0.86rem;
   line-height: 1.5;
 }
+/* Ranking do professor: iniciais do aluno no lugar do animal */
+.ranking-animal-emoji.ranking-iniciais {
+  color: var(--p-ink-blue);
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ranking-animal.posicao-1 .ranking-animal-emoji.ranking-iniciais {
+  color: #fff;
+  font-size: 1.5rem;
+}
+/* Classificação completa (todos os alunos que pontuaram) */
+.ranking-completo {
+  display: grid;
+  gap: 4px;
+  max-height: 520px;
+  margin: 10px 0 12px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ranking-completo li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm, 10px);
+}
+.ranking-completo li:nth-child(odd) {
+  background: var(--p-surface-2);
+}
+.ranking-completo-pos {
+  color: var(--p-muted);
+  font-weight: 700;
+}
+.ranking-completo li.is-top .ranking-completo-pos {
+  color: var(--p-ink-blue);
+}
+.ranking-completo-nome {
+  display: grid;
+  min-width: 0;
+}
+.ranking-completo-nome strong {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranking-completo-nome small {
+  color: var(--p-muted);
+  font-size: 0.76rem;
+}
+.ranking-completo-pontos {
+  font-weight: 700;
+}
 .passos-turma {
   display: grid;
   gap: 8px;
