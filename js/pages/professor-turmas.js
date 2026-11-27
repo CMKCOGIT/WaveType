@@ -3,6 +3,7 @@ import { LIMITES, erroDeLimite } from '../regras.js';
 import { exigirPapel } from '../auth.js';
 import { listarMinhasTurmas, criarTurma, atualizarTurma, excluirTurma, modosDeErroDasTurmas } from '../api/turmas.js';
 import { TIPOS_DE_PERIODO, ANOS_A_FRENTE, anoAtual, montarAnoLetivo, lerAnoLetivo, validarAnoLetivo } from '../turmas/periodo.js';
+import { montarImportacaoDeTurmas } from './professor-turmas-importar.js';
 
 const botaoAbrir = document.querySelector('[data-abrir-form-turma]');
 const form = document.querySelector('[data-form-turma]');
@@ -18,6 +19,7 @@ async function iniciar() {
   const perfil = await exigirPapel('professor');
   if (!perfil) return;
   await carregarTurmas();
+  montarImportacaoDeTurmas({ obterTurmas: () => turmasCarregadas, aoConcluir: carregarTurmas });
   // Vindo do botão "Criar nova turma" (ex.: formulário de exercícios): abre o formulário.
   const parametros = new URLSearchParams(location.search);
   if (parametros.get('nova') === '1') {
@@ -72,6 +74,7 @@ function anoLetivoDoFormulario() {
 }
 
 function abrirFormulario(turma = null) {
+  document.querySelector('[data-painel-importar-turmas]')?.setAttribute('hidden', '');
   form.reset();
   feedbackForm.hidden = true;
   form.elements.id.value = turma?.id ?? '';

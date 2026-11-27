@@ -12,7 +12,7 @@ import {
   MAX_ALUNOS_IMPORTACAO,
 } from '../contas/planilha.js';
 import { nivelamentoDosAlunos } from '../api/nivelamento.js';
-import { htmlDosCartoes, ligarCopiar, imprimirCartoes, exportarPdfDosAlunos } from '../ui/cartoes-acesso.js';
+import { htmlDosCartoes, ligarCopiar, imprimirCartoes, imprimirTabela, exportarPdfDosAlunos } from '../ui/cartoes-acesso.js';
 import { baixarPdfTabela } from '../ui/pdf.js';
 import { NIVEIS_RECOMENDADOS } from '../nivelamento/config.js';
 
@@ -614,16 +614,17 @@ opcoesExportar.addEventListener('click', async (evento) => {
   if (!alunosCarregados.length) return alert('Esta turma ainda não tem alunos para exportar.');
   const linhas = linhasDaExportacao(alunosCarregados, { logins: loginsEscola, pontoDePartida: textoPontoDePartida });
   const arquivo = nomeDoArquivo(turma?.nome);
+  const tabela = {
+    titulo: `Alunos da turma ${turma?.nome ?? ''}`.trim(),
+    subtitulo: [turma?.ano_letivo, `${alunosCarregados.length} ${alunosCarregados.length === 1 ? 'aluno' : 'alunos'}`].filter(Boolean).join(' · '),
+    colunas: ['Nome', 'Código', 'Usuário da escola', 'Sessões', 'WPM médio', 'Precisão média', 'Atividades', 'Última prática'],
+    linhas: linhas.slice(1).map((l) => [l[0], l[1], l[2], l[5], l[6] === '' ? '—' : String(l[6]).replace('.', ','), l[7] === '' ? '—' : `${String(l[7]).replace('.', ',')}%`, l[8], l[9] || '—']),
+  };
   try {
-    if (opcao.dataset.exportar === 'pdf') {
-      await baixarPdfTabela({
-        titulo: `Alunos da turma ${turma?.nome ?? ''}`.trim(),
-        subtitulo: [turma?.ano_letivo, `${alunosCarregados.length} ${alunosCarregados.length === 1 ? 'aluno' : 'alunos'}`].filter(Boolean).join(' · '),
-        colunas: ['Nome', 'Código', 'Usuário da escola', 'Sessões', 'WPM médio', 'Precisão média', 'Atividades', 'Última prática'],
-        linhas: linhas.slice(1).map((l) => [l[0], l[1], l[2], l[5], l[6] === '' ? '—' : String(l[6]).replace('.', ','), l[7] === '' ? '—' : `${String(l[7]).replace('.', ',')}%`, l[8], l[9] || '—']),
-        arquivo,
-        paisagem: true,
-      });
+    if (opcao.dataset.exportar === 'imprimir') {
+      imprimirTabela(tabela);
+    } else if (opcao.dataset.exportar === 'pdf') {
+      await baixarPdfTabela({ ...tabela, arquivo, paisagem: true });
     } else if (opcao.dataset.exportar === 'csv') {
       baixar(new Blob([gerarCsv(linhas)], { type: 'text/csv;charset=utf-8' }), `${arquivo}.csv`);
     } else {

@@ -170,6 +170,101 @@ export function prepararImportacao(matriz, existentes = []) {
   return { linhas, resumo, colunaNome, temCabecalho: linhaInicial > 0 };
 }
 
+// ---------- Importação de turmas com alunos (página Turmas) ----------
+
+export const MAX_TURMAS_IMPORTACAO = 20;
+const CABECALHO_TURMA = /^(turma|classe|sala|nome da turma)$/;
+
+/**
+ * Prévia de uma planilha com as colunas "Turma" e "Nome completo".
+ *   turmas: as turmas do professor [{ id, nome, status }]
+ *   alunosPorTurma: Map(turmaId → nomes que já estão na turma)
+ * A turma é reconhecida pelo nome (sem acentos/maiúsculas). Turma que não
+ * existe vira turma nova; turma encerrada não recebe alunos.
+ * Devolve { erro } (sem coluna Turma) ou { grupos, linhas, resumo }.
+ *   linha.situacao: 'novo' | 'ja_na_turma' | 'repetido' | 'invalido'
+ */
+export function prepararImportacaoTurmas(matriz, turmas = [], alunosPorTurma = new Map()) {
+  let cab = null;
+  for (let l = 0; l < Math.min(5, matriz.length) && !cab; l += 1) {
+    const celulas = (matriz[l] ?? []).map((c) => normalizarNome(c));
+    const colunaTurma = celulas.findIndex((c) => CABECALHO_TURMA.test(c));
+    const colunaNome = celulas.findIndex((c, i) => i !== colunaTurma && CABECALHO_NOME.test(c));
+    if (colunaTurma >= 0 && colunaNome >= 0) cab = { linhaInicial: l + 1, colunaTurma, colunaNome };
+  }
+  if (!cab) return { erro: 'Não encontramos as colunas “Turma” e “Nome completo”. Use o modelo.' };
+
+  const existentes = new Map(turmas.map((t) => [normalizarNome(t.nome), t]));
+  const grupos = new Map(); // chave da turma → grupo
+  const linhas = [];
+
+  for (let l = cab.linhaInicial; l < matriz.length; l += 1) {
+    const turmaNome = limparNome(matriz[l]?.[cab.colunaTurma]);
+    const nome = limparNome(matriz[l]?.[cab.colunaNome]);
+    if (!turmaNome && !nome) continue;
+
+    const item = { linha: l + 1, turma: turmaNome, nome, situacao: 'novo', motivo: '' };
+    linhas.push(item);
+    const chaveTurma = normalizarNome(turmaNome);
+    const turma = existentes.get(chaveTurma) ?? null;
+
+    let invalido = null;
+    if (!turmaNome) invalido = 'Sem turma';
+    else if (turmaNome.length < 2) invalido = 'Nome da turma muito curto';
+    else if (turmaNome.length > 60) invalido = 'Nome da turma com mais de 60 caracteres';
+    else if (turma?.status === 'encerrada') invalido = 'Turma encerrada: reabra antes de importar';
+    else invalido = motivoNomeInvalido(nome);
+    if (invalido) {
+      item.situacao = 'invalido';
+      item.motivo = invalido;
+      continue;
+    }
+
+    if (!grupos.has(chaveTurma)) {
+      grupos.set(chaveTurma, {
+        chave: chaveTurma,
+        nome: turma?.nome ?? turmaNome,
+        turmaId: turma?.id ?? null,
+        nova: !turma,
+        naTurma: new Set((turma ? alunosPorTurma.get(turma.id) ?? [] : []).map(normalizarNome)),
+        vistos: new Map(),
+        linhas: [],
+      });
+    }
+    const grupo = grupos.get(chaveTurma);
+    item.turma = grupo.nome;
+    grupo.linhas.push(item);
+    const chave = normalizarNome(nome);
+    if (grupo.naTurma.has(chave)) {
+      item.situacao = 'ja_na_turma';
+      item.motivo = 'Já está nesta turma';
+    } else if (grupo.vistos.has(chave)) {
+      item.situacao = 'repetido';
+      item.motivo = `Repetido na mesma turma (linha ${grupo.vistos.get(chave)})`;
+    } else {
+      grupo.vistos.set(chave, item.linha);
+      if (nome.split(' ').length < 2) item.motivo = 'Só um nome: confira se tem sobrenome';
+    }
+  }
+
+  const lista = [...grupos.values()].map(({ naTurma, vistos, ...g }) => ({
+    ...g,
+    novos: g.linhas.filter((i) => i.situacao === 'novo').length,
+  }));
+  const contar = (s) => linhas.filter((i) => i.situacao === s).length;
+  const resumo = {
+    total: linhas.length,
+    turmasNovas: lista.filter((g) => g.nova).length,
+    turmasExistentes: lista.filter((g) => !g.nova).length,
+    novos: contar('novo'),
+    jaNaTurma: contar('ja_na_turma'),
+    repetidos: contar('repetido'),
+    invalidos: contar('invalido'),
+  };
+  resumo.acimaDoLimite = resumo.novos > MAX_ALUNOS_IMPORTACAO || resumo.turmasNovas > MAX_TURMAS_IMPORTACAO;
+  return { grupos: lista, linhas, resumo };
+}
+
 /** Divide uma lista em lotes de `tamanho`. */
 export function emLotes(lista, tamanho = LOTE_IMPORTACAO) {
   const lotes = [];

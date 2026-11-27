@@ -120,6 +120,25 @@ function ajustarDadosDaContaEscolar(conta) {
   if (ajudaSenha && !conta.tem_email_pessoal) {
     ajudaSenha.textContent = 'Esqueceu a senha? Peça ao professor: ele gera uma nova sem apagar seu progresso.';
   }
+  // Conta da escola: a senha é do professor. O aluno não troca por aqui
+  // (só depois de transferir a conta para pessoal).
+  if (conta.status === 'escolar') bloquearTrocaDeSenha();
+}
+
+function bloquearTrocaDeSenha() {
+  const form = document.querySelector('[data-form-senha]');
+  if (!form) return;
+  form.hidden = true;
+  form.querySelectorAll('input, button').forEach((campo) => { campo.disabled = true; });
+  const titulo = document.querySelector('[data-titulo-senha]');
+  if (titulo) titulo.textContent = 'Senha';
+  const texto = document.querySelector('[data-texto-senha]');
+  if (texto) texto.textContent = 'A senha da conta da escola é criada pelo professor e só ele pode trocar.';
+  const ajuda = document.querySelector('.perfil-ajuda');
+  if (ajuda) {
+    ajuda.hidden = false;
+    ajuda.textContent = 'Esqueceu a senha? Peça ao professor: ele gera uma nova sem apagar seu progresso.';
+  }
 }
 
 function mostrarRetornoDoVinculo(feedback) {

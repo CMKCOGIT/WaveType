@@ -93,6 +93,16 @@ async function simular(contexto, banco) {
         });
         return rota.fulfill({ json: linhas });
       }
+      case '/rest/v1/turmas': {
+        if (req.method() !== 'POST') return rota.fulfill({ json: [] });
+        const id = Math.max(...banco.turmas.map((t) => t.id)) + 1;
+        const turma = { id, nome: corpo.nome, ano_letivo: corpo.ano_letivo, status: 'ativa', professor_id: corpo.professor_id, alunos: 0, atividades: 0 };
+        banco.turmas.push(turma);
+        banco.matriculas.set(id, new Set());
+        return rota.fulfill({ json: turma });
+      }
+      case '/rest/v1/rpc/minha_conta_escolar':
+        return rota.fulfill({ json: eu && banco.logins.has(eu.id) ? [{ login: banco.logins.get(eu.id), status: 'escolar', tem_email_pessoal: false, tem_google: false, transferida_em: null }] : [] });
       case '/rest/v1/matriculas':
         return rota.fulfill({
           json: [...banco.matriculas.entries()].filter(([, s]) => s.has(eu?.id)).map(([id]) => ({
@@ -325,6 +335,83 @@ caso('treino da trilha: lição curta completada sem repetir o mesmo texto', asy
   assert.match(texto, /^[fj ]+$/);
   assert.ok(texto.length >= 130 && texto.length <= 161, // 161 = 9 rodadas × 18 − 1 (tempo_limite_trilha)
     `tamanho ${texto.length}: ${texto}`);
+  await ctx.close();
+});
+
+caso('turmas: importar planilha com turmas e alunos cria a turma nova e cadastra os alunos', async (nav) => {
+  const banco = criarBanco();
+  const { ctx, p, erros } = await paginaComo(nav, banco, PROFESSOR, '/app/professor/turmas.html');
+  await p.waitForSelector('[data-turma="3"]');
+  await p.click('[data-abrir-importar-turmas]');
+
+  const [modelo] = await Promise.all([p.waitForEvent('download'), p.click('[data-baixar-modelo-turmas]')]);
+  const lidoModelo = XLSX.readFile(await modelo.path());
+  assert.equal(lidoModelo.Sheets[lidoModelo.SheetNames[0]].A1.v, 'Turma');
+  assert.equal(lidoModelo.Sheets[lidoModelo.SheetNames[0]].B1.v, 'Nome completo');
+
+  const arquivo = path.join(TMP, 'turmas.xlsx');
+  const planilha = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(planilha, XLSX.utils.aoa_to_sheet([
+    ['Turma', 'Nome completo'],
+    ['portugues 7a', 'Bruno Reis'],        // já está na turma 3
+    ['Português 7A', 'Diana Prado'],      // nova na turma existente
+    ['9º Ano C', 'Eva Lopes'],            // turma nova
+    ['9º Ano C', 'Fábio Nunes'],
+    ['Reforço 2025', 'Gil Souza'],        // turma encerrada: erro
+  ]), 'Turmas');
+  XLSX.writeFile(planilha, arquivo);
+  await p.setInputFiles('[data-arquivo-turmas]', arquivo);
+  await p.waitForSelector('[data-previa-turmas]:not([hidden])');
+  const resumo = await p.textContent('[data-resumo-turmas]');
+  assert.match(resumo, /3s*alunos novos/);
+  assert.match(resumo, /1s*turma nova/);
+  assert.match(resumo, /9º Ano C.*(nova)/);
+  assert.match(await p.textContent('[data-linhas-turmas]'), /Turma encerrada/);
+  assert.match(await p.textContent('[data-confirmar-importar-turmas]'), /Importar 3 alunos e criar 1 turma/);
+
+  p.once('dialog', (d) => d.accept());
+  await p.click('[data-confirmar-importar-turmas]');
+  await p.waitForSelector('[data-credenciais-turmas]:not([hidden])');
+  assert.equal(await p.locator('[data-cartoes-turmas] .cartao-acesso').count(), 3);
+  assert.match(await p.textContent('[data-cartoes-turmas]'), /9º Ano C/);
+  const nova = banco.turmas.find((t) => t.nome === '9º Ano C');
+  assert.ok(nova, 'turma criada');
+  assert.equal(nova.ano_letivo, String(new Date().getFullYear()));
+  assert.equal(banco.matriculas.get(nova.id).size, 2);
+  assert.equal(banco.matriculas.get(3).size, 2, 'Diana entrou na turma existente, Bruno não duplicou');
+  assert.ok(!banco.chamadas.some((c) => c.rpc === 'professor_importar_alunos' && c.corpo.p_turma_id === 5), 'turma encerrada não recebe');
+  await p.waitForSelector('[data-turma="' + nova.id + '"]');
+  assert.match(await p.textContent('[data-feedback-importar-turmas]'), /1 turma criada · 3 alunos cadastrados/);
+  assert.deepEqual(erros, []);
+  await ctx.close();
+});
+
+caso('alunos: exportar e imprimir ficam ao lado da busca', async (nav) => {
+  const banco = criarBanco();
+  const { ctx, p, erros } = await paginaComo(nav, banco, PROFESSOR, '/app/professor/alunos.html?turma=3');
+  await p.waitForFunction(() => document.querySelector('[data-tabela-alunos]').textContent.includes('Bruno Reis'));
+  assert.equal(await p.locator('.page-heading [data-menu-exportar]').count(), 0, 'saiu do topo');
+  assert.equal(await p.locator('.lista-alunos-acoes [data-table-search] ~ *, .lista-alunos-acoes [data-menu-exportar]').count() > 0, true);
+  const busca = await p.locator('[data-table-search]').boundingBox();
+  const exportar = await p.locator('[data-botao-exportar]').boundingBox();
+  assert.ok(Math.abs(busca.y - exportar.y) < 20 && exportar.x > busca.x, 'na mesma linha, à direita da busca');
+  await p.evaluate(() => { window.print = () => { window.__impresso = document.querySelector('.impressao-cartoes')?.textContent; }; });
+  await p.click('[data-botao-exportar]');
+  await p.click('[data-exportar="imprimir"]');
+  const impresso = await p.evaluate(() => window.__impresso);
+  assert.match(impresso, /Alunos da turma Português 7A/);
+  assert.match(impresso, /Bruno Reis.*K7Q2MX.*bruno.reis/);
+  assert.deepEqual(erros, []);
+  await ctx.close();
+});
+
+caso('aluno com conta da escola não vê o formulário de trocar senha', async (nav) => {
+  const banco = criarBanco();
+  const { ctx, p } = await paginaComo(nav, banco, ALUNO, '/app/aluno/perfil.html');
+  await p.waitForFunction(() => document.querySelector('[data-texto-senha]')?.textContent.includes('professor'));
+  assert.equal(await p.locator('[data-form-senha]').isHidden(), true);
+  assert.equal(await p.textContent('[data-titulo-senha]'), 'Senha');
+  assert.match(await p.textContent('.perfil-ajuda'), /Peça ao professor/);
   await ctx.close();
 });
 

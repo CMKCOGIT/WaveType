@@ -116,6 +116,22 @@ export function imprimirCartoes(area) {
   window.print();
 }
 
+/** Imprime uma tabela simples (ex.: lista de alunos), na mesma folha limpa dos cartões. */
+export function imprimirTabela({ titulo = '', subtitulo = '', colunas = [], linhas = [] }) {
+  const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  document.querySelector('.impressao-cartoes')?.remove();
+  const folha = document.createElement('div');
+  folha.className = 'impressao-cartoes';
+  folha.setAttribute('aria-hidden', 'true');
+  folha.innerHTML = `<header class="impressao-topo"><strong>WaveType</strong><span>${esc(titulo)}</span></header>
+    ${subtitulo ? `<p class="impressao-subtitulo">${esc(subtitulo)}</p>` : ''}
+    <table class="impressao-tabela"><thead><tr>${colunas.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${linhas.map((l) => `<tr>${l.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  document.body.append(folha);
+  document.documentElement.classList.add('imprimindo-cartoes');
+  window.print();
+}
+
 function terminarImpressao() {
   document.documentElement.classList.remove('imprimindo-cartoes');
   document.querySelector('.impressao-cartoes')?.remove();

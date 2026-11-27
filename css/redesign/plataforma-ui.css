@@ -1525,6 +1525,33 @@ body[data-page="treinar"] .typing-shell {
   .impressao-cartoes .cartao-acesso dl div {
     background: #f1f4fc;
   }
+  /* Lista de alunos (Exportar ou imprimir › Imprimir lista) */
+  .impressao-subtitulo {
+    margin: 0 0 4mm;
+    color: #4a5675;
+    font-size: 9pt;
+  }
+  .impressao-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .impressao-tabela th,
+  .impressao-tabela td {
+    padding: 1.6mm 2mm;
+    text-align: left;
+    border-bottom: 0.6px solid #c9d1e6;
+  }
+  .impressao-tabela th {
+    color: #315fd6;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1.2px solid #315fd6;
+  }
+  .impressao-tabela tr {
+    break-inside: avoid;
+  }
 }
 
 /* Perfil: formas de entrar e transferência da conta da escola */

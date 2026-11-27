@@ -545,9 +545,20 @@
   color: var(--p-muted);
   font-size: 0.88rem;
 }
+.lista-alunos-acoes {
+  display: flex;
+  flex: 0 1 660px;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .busca-aluno {
-  flex: 0 1 360px;
+  flex: 1 1 400px;
   margin: 0;
+}
+.lista-alunos-acoes .menu-exportar > summary {
+  height: 100%;
+  white-space: nowrap;
 }
 .cartoes-resultado {
   margin-bottom: 18px;
@@ -574,13 +585,18 @@
   }
 }
 @media (max-width: 720px) {
-  .heading-actions:has(.menu-exportar) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-  .heading-actions .menu-exportar > summary,
   .heading-actions [data-ir-importar] {
+    width: 100%;
+    justify-content: center;
+  }
+  .lista-alunos-acoes {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .lista-alunos-acoes .menu-exportar {
+    flex: 1 1 100%;
+  }
+  .lista-alunos-acoes .menu-exportar > summary {
     width: 100%;
     justify-content: center;
   }
@@ -883,6 +899,11 @@
 }
 .ranking-completo-pontos {
   font-weight: 700;
+}
+/* Turmas › Importar turmas: botão do modelo numa linha só */
+.importar-turmas .panel-title > .button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .passos-turma {
   display: grid;

@@ -100,3 +100,68 @@ test('exportação: cabeçalho, números como número, sem e-mail interno', () =
 test('nome do arquivo sem acentos nem símbolos', () => {
   assert.equal(nomeDoArquivo('3º Ano A / Manhã', new Date('2026-11-10T10:00:00Z')), 'alunos-3o-ano-a-manha-2026-11-10');
 });
+
+// ---------- Importação de turmas com alunos ----------
+import { prepararImportacaoTurmas, MAX_ALUNOS_IMPORTACAO as MAX_ALUNOS } from '../js/contas/planilha.js';
+
+const TURMAS = [
+  { id: 11, nome: '2° Ano Automação', status: 'ativa' },
+  { id: 9, nome: 'Turma Antiga', status: 'encerrada' },
+];
+
+test('turmas: agrupa por turma, reconhece a existente sem acento/maiúscula e cria a nova', () => {
+  const matriz = [
+    ['Turma', 'Nome completo'],
+    ['2° ano automacao', 'Ana Lima'],
+    ['3º Ano B', 'Bruno Reis'],
+    ['3º Ano B', 'Caio Souza'],
+    ['', ''],
+  ];
+  const { grupos, resumo } = prepararImportacaoTurmas(matriz, TURMAS);
+  assert.equal(grupos.length, 2);
+  const existente = grupos.find((g) => g.turmaId === 11);
+  assert.equal(existente.nome, '2° Ano Automação'); // usa o nome gravado
+  assert.equal(existente.nova, false);
+  assert.equal(existente.novos, 1);
+  const nova = grupos.find((g) => g.nova);
+  assert.equal(nova.nome, '3º Ano B');
+  assert.equal(nova.novos, 2);
+  assert.deepEqual([resumo.turmasNovas, resumo.turmasExistentes, resumo.novos], [1, 1, 3]);
+});
+
+test('turmas: quem já está na turma e repetido na mesma turma ficam de fora; o mesmo nome em outra turma entra', () => {
+  const matriz = [
+    ['Nome', 'Turma'],
+    ['Ana Lima', '2° Ano Automação'],
+    ['Bruno Reis', '2° Ano Automação'],
+    ['bruno  reis', '2° Ano Automação'],
+    ['Bruno Reis', '3º Ano B'],
+  ];
+  const { linhas, resumo } = prepararImportacaoTurmas(matriz, TURMAS, new Map([[11, ['ANA LIMA']]]));
+  assert.deepEqual(linhas.map((l) => l.situacao), ['ja_na_turma', 'novo', 'repetido', 'novo']);
+  assert.equal(resumo.novos, 2);
+});
+
+test('turmas: linha sem turma, turma encerrada e nome inválido viram erro', () => {
+  const matriz = [
+    ['Turma', 'Aluno'],
+    ['', 'Ana Lima'],
+    ['Turma antiga', 'Bruno Reis'],
+    ['3º Ano B', 'Caio 123'],
+  ];
+  const { linhas, grupos, resumo } = prepararImportacaoTurmas(matriz, TURMAS);
+  assert.deepEqual(linhas.map((l) => l.motivo), ['Sem turma', 'Turma encerrada: reabra antes de importar', 'O nome tem números']);
+  assert.equal(grupos.length, 0);
+  assert.equal(resumo.invalidos, 3);
+});
+
+test('turmas: sem as colunas Turma e Nome devolve erro', () => {
+  assert.match(prepararImportacaoTurmas([['Nome completo'], ['Ana Lima']], TURMAS).erro, /Turma/);
+});
+
+test('turmas: acima do limite de alunos marca acimaDoLimite', () => {
+  const matriz = [['Turma', 'Nome'], ...Array.from({ length: MAX_ALUNOS + 1 }, (_, i) => ['3º Ano B', `Aluno ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))} Silva`])];
+  const { resumo } = prepararImportacaoTurmas(matriz, TURMAS);
+  assert.equal(resumo.novos, MAX_ALUNOS + 1);
+  assert.equal(resumo.acimaDoLimite, true);
+});

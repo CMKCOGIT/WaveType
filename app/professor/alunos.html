@@ -3,14 +3,6 @@
     <header class="page-heading"><div><span class="eyebrow">Acompanhamento</span><h1>Gestão de alunos</h1><p>Escolha a turma, acompanhe quem está evoluindo e organize os acessos.</p></div>
         <div class="heading-actions">
             <button class="button secondary" type="button" data-ir-importar disabled>Importar alunos</button>
-            <details class="menu-exportar" data-menu-exportar>
-                <summary class="button" aria-haspopup="menu" data-botao-exportar>Exportar alunos</summary>
-                <div class="menu-exportar-opcoes" role="menu">
-                    <button type="button" role="menuitem" data-exportar="xlsx"><strong>Excel (.xlsx)</strong><small>Abre direto no Excel ou no Google Planilhas</small></button>
-                    <button type="button" role="menuitem" data-exportar="pdf"><strong>PDF (.pdf)</strong><small>Lista pronta para imprimir ou arquivar</small></button>
-                    <button type="button" role="menuitem" data-exportar="csv"><strong>CSV (.csv)</strong><small>Texto separado por ponto e vírgula</small></button>
-                </div>
-            </details>
         </div>
     </header>
 
@@ -101,7 +93,18 @@
     <section class="lista-alunos" aria-labelledby="titulo-lista-alunos">
         <div class="lista-alunos-topo">
             <div><h2 id="titulo-lista-alunos">Alunos da turma</h2><p data-resumo-lista>Carregando…</p></div>
-            <label class="field busca-aluno"><span class="sr-only">Buscar aluno</span><input type="search" placeholder="Buscar por nome, usuário, código ou e-mail" data-table-search></label>
+            <div class="lista-alunos-acoes">
+                <label class="field busca-aluno"><span class="sr-only">Buscar aluno</span><input type="search" placeholder="Buscar por nome, usuário, código ou e-mail" data-table-search></label>
+                <details class="menu-exportar" data-menu-exportar>
+                    <summary class="button" aria-haspopup="menu" data-botao-exportar>Exportar ou imprimir</summary>
+                    <div class="menu-exportar-opcoes" role="menu">
+                        <button type="button" role="menuitem" data-exportar="xlsx"><strong>Excel (.xlsx)</strong><small>Abre direto no Excel ou no Google Planilhas</small></button>
+                        <button type="button" role="menuitem" data-exportar="pdf"><strong>PDF (.pdf)</strong><small>Lista pronta para imprimir ou arquivar</small></button>
+                        <button type="button" role="menuitem" data-exportar="imprimir"><strong>Imprimir lista</strong><small>Abre a impressão com os alunos da turma</small></button>
+                        <button type="button" role="menuitem" data-exportar="csv"><strong>CSV (.csv)</strong><small>Texto separado por ponto e vírgula</small></button>
+                    </div>
+                </details>
+            </div>
         </div>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>Aluno</th><th>Sessões</th><th>WPM médio</th><th>Precisão média</th><th>Atividades concluídas</th><th>Última prática</th><th>Ponto de partida</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody data-tabela-alunos><tr><td colspan="8">Carregando…</td></tr></tbody></table></div>
         
