@@ -1,0 +1,12 @@
+/* docs/api/api.css — moldura da documentação da API (cores da WaveType). */
+:root { color-scheme: light; }
+body { margin: 0; background: #fff; font-family: 'Manrope', system-ui, 'Segoe UI', Roboto, sans-serif; }
+.api-topo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 14px 16px; background: #14182b; color: #e8ebf7; font-size: 14px;
+}
+.api-topo a { color: #fff; font-weight: 700; text-decoration: none; }
+.api-topo .api-marca { font-size: 18px; }
+.api-topo .api-json { margin-left: auto; font-weight: 600; text-decoration: underline; }
+.api-carregando { padding: 24px 16px; }
+#swagger-ui .swagger-ui .topbar { display: none; }

@@ -2,11 +2,13 @@ import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
 import { globSync } from 'glob';
+import { especificacaoPara } from './docs/api/openapi.js';
 
 // Site multi-página "cru": cada .html vira uma entrada de build.
-// A documentação de arquitetura (docs/c4-architecture) também é publicada.
-const paginas = globSync('{*.html,app/**/*.html,docs/c4-architecture/index.html}').reduce((entradas, arquivo) => {
-  const nome = arquivo.replace(/\.html$/, '').replace(/\//g, '_');
+// A documentação de arquitetura (docs/c4-architecture) e a da API (docs/api,
+// Swagger UI) também são publicadas.
+const paginas = globSync('{*.html,app/**/*.html,docs/c4-architecture/index.html,docs/api/index.html}').reduce((entradas, arquivo) => {
+  const nome = arquivo.replace(/\.html$/, '').replace(/[\\/]/g, '_'); // \ no Windows, / no Linux
   entradas[nome] = resolve(__dirname, arquivo);
   return entradas;
 }, {});
@@ -96,8 +98,25 @@ export default defineConfig(({ mode }) => {
     },
   };
 
+  // A especificação OpenAPI também sai como arquivo (docs/api/openapi.json),
+  // com o endereço do projeto Supabase deste build. No dev, o mesmo arquivo
+  // é servido pelo middleware abaixo.
+  const especificacaoJson = () => JSON.stringify(especificacaoPara(url), null, 2);
+  const publicarOpenApi = {
+    name: 'wavetype-openapi',
+    configureServer(servidor) {
+      servidor.middlewares.use('/docs/api/openapi.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(especificacaoJson());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'docs/api/openapi.json', source: especificacaoJson() });
+    },
+  };
+
   return {
-    plugins: [preconectarSupabase, publicarDiagramasC4],
+    plugins: [preconectarSupabase, publicarDiagramasC4, publicarOpenApi],
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(url),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(chave),
